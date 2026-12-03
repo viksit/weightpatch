@@ -1,7 +1,8 @@
 # `weightpatch` (`.wsk`)
 
-**Continual learning via `64 KB` weight-space patches.**  
-A live open-weights LLM discovers where it went wrong, compiles a zero-pickle `.wsk` weight patch in milliseconds, hot-applies it with **zero restart and `0.00%` forgetting**, and gets the task right on the next clean prompt — with **zero extra prompt tokens** and **bit-exact `git revert` rollback**.
+**Continual learning via lightweight, reversible `64 KB` weight patches.**
+
+`weightpatch` lets a live open-weights language model learn from a verified mistake without retraining, restarting, or bloating its system prompt. When a model fails a unit test or gets stuck in a repeat loop, `weightpatch` compiles the fix into a zero-pickle **`.wsk`** file in milliseconds, hot-applies it directly into memory with `0.00%` forgetting, and lets you revert it bit-exactly at any time.
 
 ```
 Clean Prompt ──► Model Fails Unit Test
@@ -9,8 +10,8 @@ Clean Prompt ──► Model Fails Unit Test
                       ▼  (< 5 ms Woodbury Fisher · 0.37 ms Neural Head)
           compile_rank1_patch() ──► .weightpatch/cap-retry-backoff.wsk (32–64 KB)
                       │
-                      ▼  (1.8 ms live hot-apply · zero restart)
-          wsk status ──► live mounted patches + Frobenius norm budget
+                      ▼  (2 ms live hot-apply · zero restart)
+          wsk status ──► live patches + visual safety budget
                       │
                       ▼
 Next Clean Prompt (0 extra tokens) ──► PASS  (revert anytime, 0-bit drift)
@@ -20,11 +21,15 @@ Next Clean Prompt (0 extra tokens) ──► PASS  (revert anytime, 0-bit drift)
 
 ## Why This Matters
 
-Deployed LLMs suffer from session amnesia. Today, engineers are stuck between two bad options:
-- **Prompting (`AGENTS.md`):** Adds token and latency tax on every call, degrades as rules grow, and still fails on stubborn weight priors (on Matplotlib #25122 in official SWE-bench Verified Docker, pasting the failing traceback into the prompt scored **`0/12`**, while one `64 KB` `.wsk` patch on a clean prompt passed **`12/12` target + `2,476/2,476` regressions**).
-- **Online LoRA:** Takes seconds to minutes per rule (`16.7 s`/rule) and causes severe catastrophic forgetting (**`-21.5 pp`** on a 200-item Coding/GSM8K/MMLU-Pro canary at `N = 20` stacked).
+Every deployed LLM starts a new session with amnesia. Today, teams usually bridge that gap in one of two ways: keeping growing instruction files (`AGENTS.md`, event-log search) in context, or running offline fine-tuning (LoRA / RL).
 
-`weightpatch` adds the missing middle tier: **Git-versioned `64 KB` `.wsk` binaries** with four verbs (`compile`, `apply`, `stack`, `revert`), a hard `5%` Frobenius norm guard, and cryptographically verified bit-exact rollback.
+Both have clear tradeoffs. Context and event-log retrieval are great for facts, file paths, and broad architectural rules, because pre-trained attention is an extraordinary lookup engine. Yet retrieval only helps when the model pauses to look something up — it does not stop silent habits, deprecated-API reflexes, or repeat loops on local `7B–14B` models, and long prompts add token and latency overhead on every turn. Online LoRA updates weights directly, but it is slow (`~16.7 s` per rule) and quickly triggers catastrophic forgetting when dozens of small updates are stacked.
+
+`weightpatch` fills the quiet space in between. You can think of `.wsk` files as a **disposable, Git-versioned parametric cache** sitting alongside your immutable event logs and `AGENTS.md`:
+
+- **Zero-query reflexes:** Fixes fire automatically inside the weights with zero extra prompt tokens and zero tool calls.
+- **Zero lock-in:** Because `.wsk` patches are bit-exact reversible and derived from verified test fixes, upgrading to a stronger base model is effortless — simply drop old `.wsk` files and re-compile only the habits that still reproduce.
+- **Safe by construction:** Every `.wsk` file is zero-pickle and SHA-256 verified, and `PatchRuntime` enforces a hard `5%` Frobenius norm budget before touching any live weight tensor.
 
 ---
 
@@ -32,14 +37,17 @@ Deployed LLMs suffer from session amnesia. Today, engineers are stuck between tw
 
 ![weightpatch verified results](docs/results.svg)
 
-Key receipts across public `CodeUpdateArena` (`40` unseen tasks), official SWE-bench Verified Docker, and our `200`-item Coding / GSM8K / MMLU-Pro canary:
-- **Zero forgetting at scale:** Stacked **`N = 33` live `64 KB` patches (`2.06 MiB`)** with **`0.00%` drift** (`166/200 → 166/200`) and SHA-256 verified bit-exact rollback.
-- **Beats Online LoRA cleanly:** On `CodeUpdateArena`, Fisher Rank-1 `.wsk` scored **`37.5%` (`+5 pp` vs. Base `32.5%`)** at `5.3 ms`/rule (`0.37 ms` with `LowRankResidualWhiteningHead`), while Online Rank-4 LoRA dropped to **`25.0%`** isolated, **`2.5%`** stacked, and **`61.5%`** canary (`-21.5 pp` forgetting) at `16.7 s`/rule.
-- **Real Docker bug rescues:** Passed Matplotlib #25122 (`12/12 + 2,476/2,476`), `sphinx-7889`, `sympy-15345`, and broke an `8×` Pylint repeat loop (`8× → 1×`, `5/5` AST).
+Across public `CodeUpdateArena` (`40` unseen Python API tasks), official SWE-bench Verified Docker, and a `200`-item Coding, GSM8K, and MMLU-Pro canary:
+
+- **Zero forgetting when stacked:** Mounting **`N = 33` live `64 KB` patches (`2.06 MiB`)** preserved **`166/200` (`0.00%` drift)** on the general canary, with SHA-256 verified bit-exact rollback.
+- **Faster and far more stable than Online LoRA:** On `CodeUpdateArena`, closed-form Fisher Rank-1 `.wsk` patches improved unseen pass rate to **`37.5%` (`+5 pp` over Base `32.5%`)** at `5.3 ms` per rule (`0.37 ms` via our `1.84M` neural whitening head). By contrast, 18-step Online Rank-4 LoRA (`16.7 s` per rule) fell to **`25.0%`** isolated, **`2.5%`** stacked, and lost **`-21.5 pp`** on the general canary (`123/200`).
+- **Real software bug rescues:** On `Qwen3.5-9B` in official SWE-bench Verified Docker, clean-prompt `.wsk` patches passed Matplotlib #25122 (`12/12` target + `2,476/2,476` regressions), rescued `sphinx-7889` and `sympy-15345` from `pass@5 = 0`, and broke an `8×` Pylint repeat loop (`8× → 1×`, `5/5` AST).
 
 ---
 
 ## Quickstart (Install & 5-Second Live Demo)
+
+You can try `weightpatch` on any Mac (Apple Silicon MPS), CUDA GPU, or CPU in under a minute:
 
 ```bash
 git clone https://github.com/viksit/weightpatch
@@ -48,7 +56,8 @@ pip install -e .
 python examples/live_hotpatch_demo.py
 ```
 
-Verified output on Apple Silicon (`Qwen/Qwen2.5-Coder-0.5B-Instruct`, MPS, `1.10 s` load):
+The demo asks a local `Qwen2.5-Coder-0.5B` model to write a service's exponential retry backoff (`retry_delay(attempt)`), which must cap at 30 seconds (`min(2 ** attempt, 30)`). Here is the actual verified run on Apple Silicon (`1.10 s` model load):
+
 ```text
 --- BEAT 1: Pristine Model (Clean Prompt, 0 Hints) ---
 Output: 10
@@ -69,7 +78,7 @@ fib() unit test: PASS
 Rollback bit-exact: True | SHA-256 == Pristine: True (721656be21f9...)
 ```
 
-### Use in Python (PyTorch or Apple Silicon MLX)
+### Using `weightpatch` in Python (PyTorch & Apple Silicon MLX)
 
 ```python
 import weightpatch as wp
@@ -87,7 +96,7 @@ patch = wp.compile_rank1_patch(
     description="Cap exponential retry_delay() at 30 seconds.",
 )
 
-# 2. Save to .weightpatch/ (Git-friendly .wsk + ledger.jsonl)
+# 2. Save to .weightpatch/ (Git-friendly .wsk binary + ledger.jsonl)
 store = wp.PatchStore(".weightpatch")
 store.commit(patch)
 
@@ -102,13 +111,12 @@ assert rt.rollback_all()      # SHA-256 verified 0-bit rollback
 
 ## Inspecting Live Patches & Coding-Agent Integration
 
-`weightpatch` follows the same clean visibility model used by `vLLM`, `Ollama`, and `git`:
+You should always be able to see what is mounted in your model and undo any change cleanly. `weightpatch` ships a human-friendly CLI (`--json` is also available for scripts) and a thin HTTP/MCP plugin that attaches to existing local servers (`mlx-lm`, `vLLM`, or PyTorch):
 
-### CLI (`wsk`)
 ```bash
-wsk status                                  # list patches in .weightpatch/
-wsk status --server http://127.0.0.1:8088   # visual live status + safety budget bar
-wsk log                                     # audit trail from .weightpatch/ledger.jsonl
+wsk status                                  # list saved patches in .weightpatch/
+wsk status --server http://127.0.0.1:8088   # live patches + visual safety budget
+wsk log                                     # commit/revert history from ledger.jsonl
 wsk inspect .weightpatch/cap-retry-backoff.wsk
 wsk verify .weightpatch/*.wsk
 wsk revert cap-retry-backoff --server http://127.0.0.1:8088
@@ -120,25 +128,19 @@ Safety budget:  [███░░░░░░░░░░░░░░░░░]  
 Active patches: 1 live · 46.2 KB total · 0 extra prompt tokens
 
   ● cap-retry-backoff     46.2 KB · rank 4 · Cap exponential retry_delay() at 30s
+
+Run `wsk revert <name>` to undo any patch bit-exactly.
 ```
 
-### Engine Plugin & MCP (`PatchPlugin`)
-Attach `PatchPlugin(runtime, store=".weightpatch")` directly to your existing PyTorch, `vLLM`, or Apple Silicon `mlx-lm` server (`MLXPatchRuntime`):
-- **`GET /v1/patches`** — returns live mounted patches, total KB, and Frobenius norm budget used.
-- **`POST /v1/patches/apply`** — hot-applies a `.wsk` file with zero server restart.
-- **`DELETE /v1/patches/<name>`** — reverts a patch bit-exactly (`0`-ULP restore).
-- **`X-WeightPatch-Active` response header** — shows active `name@patch_id` on every chat completion turn.
-- **`PatchPlugin.mcp_tool_schemas()`** — standard MCP schemas (`list_weight_patches`, `apply_weight_patch`, `revert_weight_patch`) for `Aider`, `Cline`, `OpenHands`, or `Codex`.
-- **`pi` coding-agent extension:** Drop [examples/pi_extension/weightpatch.ts](examples/pi_extension/weightpatch.ts) into `~/.pi/agent/extensions/` to expose live `.wsk` status, apply, and revert inside `pi`.
+To expose live patches to coding agents (`pi`, `Aider`, `Cline`, `OpenHands`, or `Codex` talking to a local open-weights model), attach `wp.make_admin_http_server(plugin, port=8088)`. It serves `GET /v1/patches`, `POST /v1/patches/apply`, `DELETE /v1/patches/<name>`, an `X-WeightPatch-Active` response header, and standard MCP tool schemas (`PatchPlugin.mcp_tool_schemas()`). A ready-to-use `pi` extension is included in [examples/pi_extension/weightpatch.ts](examples/pi_extension/weightpatch.ts).
 
 ---
 
-## Honest Boundaries
+## Where `.wsk` Fits Best (Honest Scope)
 
-- **Use `.wsk` for:** Breaking live repeat loops, fixing stubborn localized syntax/API habits, and zero-forgetting hotfixes between post-training releases.
-- **Keep `AGENTS.md` for:** Broad multi-file architectural instructions across unseen phrasing, where pre-trained Attention lookup still leads (`52.5%` vs. `37.5%` on `CodeUpdateArena`).
+`weightpatch` works best **alongside** good context and event-log retrieval rather than trying to replace them. Keep `AGENTS.md` and uncompressed event logs for facts, file paths, and broad multi-file instructions (where pre-trained attention still leads at `52.5%` vs. `37.5%` on `CodeUpdateArena`), and use `.wsk` patches for automatic, zero-token reflexes on local open-weights models — breaking repeat loops, pinning stubborn syntax/API conventions, and shipping instant reversible hotfixes between post-training releases.
 
-See [docs/MATH_AND_LAYERS.md](docs/MATH_AND_LAYERS.md) for a step-by-step engineer's walkthrough of the math + PyTorch code (Fisher Whitening, Woodbury solve, Gram-Schmidt, and Qwen `L20` / `L27` layer anatomy), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the zero-pickle `WSK1` binary spec.
+For a step-by-step engineer's walkthrough of the math, PyTorch code, and Qwen `L20` / `L27` layer anatomy, read [docs/MATH_AND_LAYERS.md](docs/MATH_AND_LAYERS.md). For the `WSK1` binary container spec, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## License
 
