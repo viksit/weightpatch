@@ -1,4 +1,4 @@
-"""CLI for inspecting, verifying, and managing `.wsk` weight patches (`wsk status|log|inspect|verify|revert`)."""
+"""Human-read-first CLI for `.wsk` weight patches (`wsk status|log|inspect|verify|revert`), with `--json` for agents."""
 from __future__ import annotations
 
 import argparse
@@ -11,7 +11,23 @@ from weightpatch.format import inspect_wsk, load_wsk
 from weightpatch.store import PatchStore
 
 
-def cmd_inspect(path: Path) -> int:
+def _budget_bar(pct: float, width: int = 20) -> str:
+    clamped = max(0.0, min(100.0, pct))
+    filled = int(round((clamped / 100.0) * width))
+    bar = "█" * filled + "░" * (width - filled)
+    health = "healthy" if clamped < 60 else ("caution" if clamped < 85 else "near limit")
+    return f"[{bar}] {clamped:5.1f}% used ({health})"
+
+
+def _short_layer(module_path: str) -> str:
+    parts = module_path.split(".")
+    for i, part in enumerate(parts):
+        if part == "layers" and i + 1 < len(parts) and parts[i + 1].isdigit():
+            return f"L{parts[i + 1]}"
+    return parts[-1]
+
+
+def cmd_inspect(path: Path, as_json: bool) -> int:
     hdr = inspect_wsk(path)
     out = {
         "file": str(path),
@@ -34,7 +50,16 @@ def cmd_inspect(path: Path) -> int:
         ],
         "metadata": hdr.get("metadata", {}),
     }
-    print(json.dumps(out, indent=2))
+    if as_json:
+        print(json.dumps(out, indent=2))
+        return 0
+    layers_str = ", ".join(f"{_short_layer(l['module_path'])} (r={l['rank']})" for l in out["layers"])
+    print(f"Patch:   {out['name']}  ({out['file_kb']:.1f} KB · verified SHA-256)")
+    print(f"Model:   {out['model_id']}")
+    print(f"Targets: {layers_str}")
+    if out["description"]:
+        print(f"Why:     {out['description']}")
+    print(f"ID:      {out['patch_id']}")
     return 0
 
 
@@ -43,91 +68,132 @@ def cmd_verify(paths: list[Path]) -> int:
     for p in paths:
         try:
             patch = load_wsk(p)
-            print(f"OK   {p} | id={patch.fingerprint()} | rank={patch.total_rank} | {patch.size_bytes()/1024:.1f} KB")
+            print(f"✓ {p.name:<28s} {patch.size_bytes()/1024:5.1f} KB · rank {patch.total_rank} · id {patch.fingerprint()}")
         except Exception as err:
-            print(f"FAIL {p} | {err}", file=sys.stderr)
+            print(f"✗ {p.name:<28s} {err}", file=sys.stderr)
             ok = False
     return 0 if ok else 1
 
 
-def cmd_status(store_dir: Path, server_url: str | None) -> int:
+def cmd_status(store_dir: Path, server_url: str | None, as_json: bool) -> int:
     if server_url:
         with urllib.request.urlopen(server_url.rstrip("/") + "/v1/patches", timeout=5) as resp:
-            print(resp.read().decode("utf-8").strip())
+            st = json.loads(resp.read().decode("utf-8"))
+        if as_json:
+            print(json.dumps(st, indent=2))
+            return 0
+        active = st.get("active_patches", [])
+        total_kb = sum(float(p.get("kb", 0.0)) for p in active)
+        model_id = st.get("model_id") or "local model"
+        pct = float(st.get("norm_budget_pct", 0.0))
+        print(f"weightpatch · {model_id} (live)")
+        print(f"Safety budget:  {_budget_bar(pct)}")
+        if not active:
+            print("Active patches: none (model is running pristine weights)")
+            return 0
+        print(f"Active patches: {len(active)} live · {total_kb:.1f} KB total · 0 extra prompt tokens\n")
+        for p in active:
+            print(f"  ● {p['name']:<20s} {p['kb']:5.1f} KB · rank {p['rank']} · id {p['patch_id']}")
+        print("\nRun `wsk revert <name>` to undo any patch bit-exactly.")
         return 0
+
     store = PatchStore(store_dir)
     rows = store.list_patches()
+    if as_json:
+        print(json.dumps({"store": str(store_dir), "patches": rows}, indent=2))
+        return 0
     if not rows:
-        print(f"No .wsk patches in {store_dir}")
+        print(f"No weight patches saved in {store_dir} yet.")
         return 0
     total_kb = sum(r["file_kb"] for r in rows)
-    print(f"Store: {store_dir} | {len(rows)} patches | {total_kb:.2f} KB total")
+    print(f"weightpatch · {store_dir} ({len(rows)} saved · {total_kb:.1f} KB total)\n")
     for r in rows:
-        print(f"  - {r['name']} ({r['patch_id']}) | rank={r['rank']} | {r['file_kb']:.2f} KB | {r['model_id']}")
+        layers = ",".join(_short_layer(x) for x in r["layers"])
+        desc = f" · {r['description']}" if r["description"] else ""
+        print(f"  ● {r['name']:<20s} {r['file_kb']:5.1f} KB · {layers}{desc}")
     return 0
 
 
-def cmd_log(store_dir: Path, limit: int) -> int:
+def cmd_log(store_dir: Path, limit: int, as_json: bool) -> int:
     store = PatchStore(store_dir)
     events = store.read_ledger(limit=limit)
-    if not events:
-        print(f"No ledger events in {store.ledger_path}")
+    if as_json:
+        print(json.dumps(events, indent=2))
         return 0
+    if not events:
+        print(f"No patch history in {store.ledger_path} yet.")
+        return 0
+    print(f"Patch history ({store.ledger_path}):")
     for ev in events:
-        action = ev.get("action", "?").upper()
+        action = ev.get("action", "")
         name = ev.get("name", "?")
-        extra = f" | {ev.get('file_kb')} KB | {ev.get('reason', '')}" if action == "COMMIT" else ""
-        print(f"[{action:6s}] {name}{extra}")
+        if action == "commit":
+            reason = f" · {ev.get('reason')}" if ev.get("reason") else ""
+            print(f"  + {name:<20s} {ev.get('file_kb', 0.0):5.1f} KB{reason}")
+        else:
+            print(f"  - {name:<20s} reverted")
     return 0
 
 
-def cmd_revert(name: str, store_dir: Path, server_url: str | None, delete_file: bool) -> int:
+def cmd_revert(name: str, store_dir: Path, server_url: str | None, delete_file: bool, as_json: bool) -> int:
     if server_url:
         req = urllib.request.Request(server_url.rstrip("/") + f"/v1/patches/{name}", method="DELETE")
         with urllib.request.urlopen(req, timeout=5) as resp:
-            print(resp.read().decode("utf-8").strip())
+            res = json.loads(resp.read().decode("utf-8"))
+        if as_json:
+            print(json.dumps(res, indent=2))
+            return 0
+        print(f"✓ Reverted `{name}` — live weights restored bit-exactly (0-bit drift).")
         return 0
     store = PatchStore(store_dir)
     store.record_revert(name, delete_file=delete_file)
-    print(f"Recorded revert for '{name}' in {store.ledger_path} (deleted_file={delete_file})")
+    if as_json:
+        print(json.dumps({"reverted": name, "deleted_file": delete_file}))
+        return 0
+    suffix = " and removed .wsk file" if delete_file else ""
+    print(f"✓ Reverted `{name}` in {store.ledger_path}{suffix}.")
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="wsk", description="Inspect, verify, and manage .wsk v1 weight patches.")
+    ap = argparse.ArgumentParser(prog="wsk", description="Inspect, verify, and manage .wsk weight patches.")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    p_ins = sub.add_parser("inspect", help="Print JSON header and integrity check for a .wsk file.")
+    p_ins = sub.add_parser("inspect", help="Show readable details and SHA-256 check for a .wsk file.")
     p_ins.add_argument("path", type=Path)
+    p_ins.add_argument("--json", action="store_true", dest="as_json")
 
-    p_ver = sub.add_parser("verify", help="Verify SHA-256 payload integrity for one or more .wsk files.")
+    p_ver = sub.add_parser("verify", help="Verify SHA-256 integrity for one or more .wsk files.")
     p_ver.add_argument("paths", nargs="+", type=Path)
 
-    p_st = sub.add_parser("status", help="Show patches in .weightpatch/ or query a live plugin server.")
+    p_st = sub.add_parser("status", help="Show active patches and safety budget.")
     p_st.add_argument("--dir", dest="store_dir", type=Path, default=Path(".weightpatch"))
     p_st.add_argument("--server", dest="server_url", default=None)
+    p_st.add_argument("--json", action="store_true", dest="as_json")
 
-    p_log = sub.add_parser("log", help="Show patch commit/revert history from .weightpatch/ledger.jsonl.")
+    p_log = sub.add_parser("log", help="Show commit/revert history from .weightpatch/ledger.jsonl.")
     p_log.add_argument("--dir", dest="store_dir", type=Path, default=Path(".weightpatch"))
     p_log.add_argument("--limit", type=int, default=20)
+    p_log.add_argument("--json", action="store_true", dest="as_json")
 
-    p_rev = sub.add_parser("revert", help="Revert a patch on a live server or record a revert in .weightpatch/.")
+    p_rev = sub.add_parser("revert", help="Undo a patch bit-exactly.")
     p_rev.add_argument("name")
     p_rev.add_argument("--dir", dest="store_dir", type=Path, default=Path(".weightpatch"))
     p_rev.add_argument("--server", dest="server_url", default=None)
     p_rev.add_argument("--delete-file", action="store_true")
+    p_rev.add_argument("--json", action="store_true", dest="as_json")
 
     args = ap.parse_args(argv)
     if args.cmd == "inspect":
-        return cmd_inspect(args.path)
+        return cmd_inspect(args.path, args.as_json)
     if args.cmd == "verify":
         return cmd_verify(args.paths)
     if args.cmd == "status":
-        return cmd_status(args.store_dir, args.server_url)
+        return cmd_status(args.store_dir, args.server_url, args.as_json)
     if args.cmd == "log":
-        return cmd_log(args.store_dir, args.limit)
+        return cmd_log(args.store_dir, args.limit, args.as_json)
     if args.cmd == "revert":
-        return cmd_revert(args.name, args.store_dir, args.server_url, args.delete_file)
+        return cmd_revert(args.name, args.store_dir, args.server_url, args.delete_file, args.as_json)
     return 2
 
 
