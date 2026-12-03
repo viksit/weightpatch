@@ -98,7 +98,7 @@ Attach `PatchPlugin(runtime, store=".weightpatch")` directly to your existing Py
 - **Use `.wsk` for:** Breaking live repeat loops, fixing stubborn localized syntax/API habits, and zero-forgetting hotfixes between post-training releases.
 - **Keep `AGENTS.md` for:** Broad multi-file architectural instructions across unseen phrasing, where pre-trained Attention lookup still leads (`52.5%` vs. `37.5%` on `CodeUpdateArena`).
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the zero-pickle `WSK1` binary spec, Woodbury Fisher math, and `LowRankResidualWhiteningHead` details.
+See [docs/MATH_AND_LAYERS.md](docs/MATH_AND_LAYERS.md) for a step-by-step engineer's walkthrough of the math + PyTorch code (Fisher Whitening, Woodbury solve, Gram-Schmidt, and Qwen `L20` / `L27` layer anatomy), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the zero-pickle `WSK1` binary spec.
 
 ## License
 
