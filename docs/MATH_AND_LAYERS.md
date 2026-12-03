@@ -4,20 +4,20 @@ This guide walks through **one real bug** from start to finish — pairing every
 
 ---
 
-## 0. The Worked Example (Matplotlib #25122)
+## 0. The Worked Example (Capping Retry Backoff at 30 Seconds)
 
-Suppose our model is asked to complete the `scale_by_freq=False` segment-power normalization denominator for a flattop window `window = [-0.2, 1.0, -0.2]`:
+Suppose every service in your company follows one simple reliability rule: exponential retry backoff must cap at `30` seconds.
 
 ```python
-def norm_segment(window):
+def retry_delay(attempt: int) -> int:
     return ...
 ```
 
-- **Pristine model emits:** `sum(abs(w) for w in window) ** 2` → returns `1.96` (**FAIL**).
-- **Correct fix:** `sum(window) ** 2` → returns `0.36` (**PASS**).
-- **First diverging token:** Right after `sum(`, the model predicts wrong token `abs` (`wrong_id`) instead of target token `window` (`target_id`).
+- **Pristine model emits:** `2 ** attempt` (uncapped — on `attempt = 10` it sleeps `1,024` seconds → **FAIL**).
+- **Correct service convention:** `min(2 ** attempt, 30)` (on `attempt = 2` returns `4`; on `attempt = 10` returns `30` → **PASS**).
+- **First diverging token:** Right after `return `, the model predicts wrong token `2` (`wrong_id`) instead of target token `min` (`target_id`).
 
-Our goal: edit one linear weight matrix `W` inside `mlp.down_proj` so that on this clean prompt (zero hints, zero extra tokens), the model flips `abs` → `window` **without changing any unrelated Python, math, or reasoning task**.
+Our goal: edit one linear weight matrix `W` inside `mlp.down_proj` so that on this clean prompt (zero hints, zero extra tokens), the model flips `2` → `min` and emits `min(2 ** attempt, 30)` **without changing any unrelated Python, math, or reasoning task**.
 
 ---
 

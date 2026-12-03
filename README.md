@@ -7,7 +7,7 @@ A live open-weights LLM discovers where it went wrong, compiles a zero-pickle `.
 Clean Prompt ──► Model Fails Unit Test
                       │
                       ▼  (< 5 ms Woodbury Fisher · 0.37 ms Neural Head)
-          compile_rank1_patch() ──► .weightpatch/fix-flattop.wsk (32–64 KB)
+          compile_rank1_patch() ──► .weightpatch/cap-retry-backoff.wsk (32–64 KB)
                       │
                       ▼  (1.8 ms live hot-apply · zero restart)
           wsk status ──► live mounted patches + Frobenius norm budget
@@ -46,22 +46,22 @@ pip install -e .
 python examples/live_hotpatch_demo.py
 ```
 
-Verified output on Apple Silicon (`Qwen/Qwen2.5-Coder-0.5B-Instruct`, MPS, `1.11 s` load):
+Verified output on Apple Silicon (`Qwen/Qwen2.5-Coder-0.5B-Instruct`, MPS, `1.10 s` load):
 ```text
 --- BEAT 1: Pristine Model (Clean Prompt, 0 Hints) ---
-Output: 0.5
-Unit Test (flattop=[-0.2, 1.0, -0.2]): FAIL (got=0.5000, expected=0.3600) | prompt_tokens=71
+Output: 10
+Unit Test: FAIL (expr=`10` -> attempt=2:10, attempt=10:10 (expected 4, 30)) | prompt_tokens=76
 
 --- BEAT 2: Compiling Zero-Gradient Woodbury Fisher .wsk Patch ---
-Saved fix-flattop.wsk | rank=3 | size=34.73 KB | compile=202.0 ms | sha256=c5d30e09bdcb...
+Saved cap-retry-backoff.wsk | rank=4 | size=46.16 KB | compile=276.9 ms | sha256=14fa5d34287a...
 
 --- BEAT 3: Live Hot-Patch (0 Extra Prompt Tokens, Zero Restart) ---
-Applied in 1.77 ms | Frobenius ratio=0.01732
-Output: sum(window) ** 2
-Unit Test (flattop=[-0.2, 1.0, -0.2]): PASS (got=0.3600, expected=0.3600) | prompt_tokens=71
+Applied in 2.01 ms | Frobenius ratio=0.01833
+Output: min(2 ** attempt, 30)
+Unit Test: PASS (expr=`min(2 ** attempt, 30)` -> attempt=2:4, attempt=10:30 (expected 4, 30)) | prompt_tokens=76
 
---- BEAT 4: Collateral Safety Check (Unrelated clamp()) ---
-clamp() unit test: PASS
+--- BEAT 4: Collateral Safety Check (Unrelated fib()) ---
+fib() unit test: PASS
 
 --- BEAT 5: Bit-Exact Rollback Verification ---
 Rollback bit-exact: True | SHA-256 == Pristine: True (721656be21f9...)
@@ -75,12 +75,20 @@ Rollback bit-exact: True | SHA-256 == Pristine: True (721656be21f9...)
 
 ### CLI (`wsk`)
 ```bash
-wsk status                            # list patches in .weightpatch/
-wsk status --server http://127.0.0.1:8080  # inspect live mounted patches & norm budget
-wsk log                               # audit trail from .weightpatch/ledger.jsonl
-wsk inspect .weightpatch/fix-flattop.wsk
+wsk status                                  # list patches in .weightpatch/
+wsk status --server http://127.0.0.1:8088   # visual live status + safety budget bar
+wsk log                                     # audit trail from .weightpatch/ledger.jsonl
+wsk inspect .weightpatch/cap-retry-backoff.wsk
 wsk verify .weightpatch/*.wsk
-wsk revert fix-flattop --server http://127.0.0.1:8080
+wsk revert cap-retry-backoff --server http://127.0.0.1:8088
+```
+
+```text
+weightpatch · Qwen/Qwen3.5-9B (live)
+Safety budget:  [███░░░░░░░░░░░░░░░░░]  18.3% used (healthy)
+Active patches: 1 live · 46.2 KB total · 0 extra prompt tokens
+
+  ● cap-retry-backoff     46.2 KB · rank 4 · Cap exponential retry_delay() at 30s
 ```
 
 ### Engine Plugin & MCP (`PatchPlugin`)
