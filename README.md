@@ -39,9 +39,11 @@ Key receipts across public `CodeUpdateArena` (`40` unseen tasks), official SWE-b
 
 ---
 
-## 5-Second Live Demo (Runs on Any Mac / CPU / GPU)
+## Quickstart (Install & 5-Second Live Demo)
 
 ```bash
+git clone https://github.com/viksit/weightpatch
+cd weightpatch
 pip install -e .
 python examples/live_hotpatch_demo.py
 ```
@@ -65,6 +67,35 @@ fib() unit test: PASS
 
 --- BEAT 5: Bit-Exact Rollback Verification ---
 Rollback bit-exact: True | SHA-256 == Pristine: True (721656be21f9...)
+```
+
+### Use in Python (PyTorch or Apple Silicon MLX)
+
+```python
+import weightpatch as wp
+
+# 1. Compile a zero-weight-gradient Fisher-whitened patch
+patch = wp.compile_rank1_patch(
+    model,
+    module_path="model.layers.27.mlp.down_proj",
+    input_ids=prefix_ids,
+    name="cap-retry-backoff",
+    target_token_id=good_id,
+    wrong_token_id=bad_id,
+    bg_vecs=bg_vecs,
+    model_id="Qwen/Qwen3.5-9B",
+    description="Cap exponential retry_delay() at 30 seconds.",
+)
+
+# 2. Save to .weightpatch/ (Git-friendly .wsk + ledger.jsonl)
+store = wp.PatchStore(".weightpatch")
+store.commit(patch)
+
+# 3. Hot-apply live (swap PatchRuntime -> MLXPatchRuntime on Apple Silicon MLX)
+rt = wp.PatchRuntime(model, model_id="Qwen/Qwen3.5-9B", max_norm_ratio=0.05)
+plugin = wp.PatchPlugin(rt, store)
+plugin.mount_repo_patches()   # mounts all .weightpatch/*.wsk files (< 5 ms)
+assert rt.rollback_all()      # SHA-256 verified 0-bit rollback
 ```
 
 ---
@@ -98,6 +129,7 @@ Attach `PatchPlugin(runtime, store=".weightpatch")` directly to your existing Py
 - **`DELETE /v1/patches/<name>`** — reverts a patch bit-exactly (`0`-ULP restore).
 - **`X-WeightPatch-Active` response header** — shows active `name@patch_id` on every chat completion turn.
 - **`PatchPlugin.mcp_tool_schemas()`** — standard MCP schemas (`list_weight_patches`, `apply_weight_patch`, `revert_weight_patch`) for `Aider`, `Cline`, `OpenHands`, or `Codex`.
+- **`pi` coding-agent extension:** Drop [examples/pi_extension/weightpatch.ts](examples/pi_extension/weightpatch.ts) into `~/.pi/agent/extensions/` to expose live `.wsk` status, apply, and revert inside `pi`.
 
 ---
 
