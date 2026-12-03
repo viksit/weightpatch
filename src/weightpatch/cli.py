@@ -8,6 +8,7 @@ import urllib.request
 from pathlib import Path
 
 from weightpatch.format import inspect_wsk, load_wsk
+from weightpatch.freehand import freehand_hooks_config, handle_freehand_hook
 from weightpatch.store import PatchStore
 
 
@@ -184,6 +185,15 @@ def main(argv: list[str] | None = None) -> int:
     p_rev.add_argument("--delete-file", action="store_true")
     p_rev.add_argument("--json", action="store_true", dest="as_json")
 
+    p_fh = sub.add_parser("freehand-hook", help="Handle a Microsoft FreeHand JSON lifecycle hook from stdin.")
+    p_fh.add_argument("--server", dest="server_url", default="http://127.0.0.1:8088")
+    p_fh.add_argument("--state", dest="state_path", type=Path, default=None)
+    p_fh.add_argument("--loop-threshold", type=int, default=2)
+
+    p_fc = sub.add_parser("freehand-config", help="Print the ~/.freehand/config.json hooks snippet.")
+    p_fc.add_argument("--server", dest="server_url", default="http://127.0.0.1:8088")
+    p_fc.add_argument("--loop-threshold", type=int, default=2)
+
     args = ap.parse_args(argv)
     if args.cmd == "inspect":
         return cmd_inspect(args.path, args.as_json)
@@ -195,6 +205,20 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_log(args.store_dir, args.limit, args.as_json)
     if args.cmd == "revert":
         return cmd_revert(args.name, args.store_dir, args.server_url, args.delete_file, args.as_json)
+    if args.cmd == "freehand-hook":
+        raw = sys.stdin.read().strip()
+        event = json.loads(raw) if raw else {}
+        res = handle_freehand_hook(
+            event,
+            server_url=args.server_url,
+            state_path=args.state_path,
+            loop_threshold=args.loop_threshold,
+        )
+        print(json.dumps(res))
+        return 0
+    if args.cmd == "freehand-config":
+        print(json.dumps(freehand_hooks_config(args.server_url, loop_threshold=args.loop_threshold), indent=2))
+        return 0
     return 2
 
 

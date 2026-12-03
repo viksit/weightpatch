@@ -11,6 +11,12 @@ from weightpatch.fisher import (
     woodbury_fisher_key,
 )
 from weightpatch.format import LayerDelta, Patch, inspect_wsk, load_wsk, save_wsk
+from weightpatch.freehand import (
+    LoopDetector,
+    freehand_hooks_config,
+    handle_freehand_hook,
+    make_openai_patch_server,
+)
 from weightpatch.mlx_backend import MLXPatchRuntime, resolve_mlx_linear
 from weightpatch.neural_head import LowRankResidualWhiteningHead
 from weightpatch.plugin import PatchPlugin, make_admin_http_server
@@ -32,6 +38,10 @@ __all__ = [
     "PatchStore",
     "PatchPlugin",
     "make_admin_http_server",
+    "LoopDetector",
+    "handle_freehand_hook",
+    "freehand_hooks_config",
+    "make_openai_patch_server",
     "LowRankResidualWhiteningHead",
     "WeightPatchError",
     "PatchCompatibilityError",
