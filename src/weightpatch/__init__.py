@@ -1,0 +1,41 @@
+"""weightpatch: Sub-millisecond, zero-forgetting, bit-exact reversible 64 KB weight patches (.wsk)."""
+from weightpatch.compiler import (
+    capture_activation_and_sensitivity,
+    capture_input_activation,
+    compile_rank1_patch,
+)
+from weightpatch.fisher import gram_schmidt_orthogonalize, woodbury_fisher_key
+from weightpatch.format import LayerDelta, Patch, inspect_wsk, load_wsk, save_wsk
+from weightpatch.mlx_backend import MLXPatchRuntime, resolve_mlx_linear
+from weightpatch.neural_head import LowRankResidualWhiteningHead
+from weightpatch.runtime import (
+    NormBudgetExceededError,
+    PatchCompatibilityError,
+    PatchRuntime,
+    WeightPatchError,
+    resolve_linear,
+    tensor_sha256,
+)
+
+__all__ = [
+    "LayerDelta",
+    "Patch",
+    "PatchRuntime",
+    "MLXPatchRuntime",
+    "LowRankResidualWhiteningHead",
+    "WeightPatchError",
+    "PatchCompatibilityError",
+    "NormBudgetExceededError",
+    "compile_rank1_patch",
+    "capture_input_activation",
+    "capture_activation_and_sensitivity",
+    "woodbury_fisher_key",
+    "gram_schmidt_orthogonalize",
+    "save_wsk",
+    "load_wsk",
+    "inspect_wsk",
+    "resolve_linear",
+    "resolve_mlx_linear",
+    "tensor_sha256",
+]
+__version__ = "0.1.0"
