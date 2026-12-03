@@ -1,6 +1,6 @@
 # `weightpatch` (`.wsk`)
 
-**Continual learning via lightweight, reversible `64 KB` weight patches.**
+**A JIT compiler for agent habits — continual learning via lightweight, reversible `64 KB` weight patches.**
 
 `weightpatch` lets a live open-weights language model learn from a verified mistake without retraining, restarting, or bloating its system prompt. When a model fails a unit test or gets stuck in a repeat loop, `weightpatch` compiles the fix into a zero-pickle **`.wsk`** file in milliseconds, hot-applies it directly into memory with `0.00%` forgetting, and lets you revert it bit-exactly at any time.
 
@@ -25,7 +25,7 @@ Every deployed LLM starts a new session with amnesia. Today, teams usually bridg
 
 Both have clear tradeoffs. Context and event-log retrieval are great for facts, file paths, and broad architectural rules, because pre-trained attention is an extraordinary lookup engine. Yet retrieval only helps when the model pauses to look something up — it does not stop silent habits, deprecated-API reflexes, or repeat loops on local `7B–14B` models, and long prompts add token and latency overhead on every turn. Online LoRA updates weights directly, but it is slow (`~16.7 s` per rule) and quickly triggers catastrophic forgetting when dozens of small updates are stacked.
 
-`weightpatch` fills the quiet space in between. You can think of `.wsk` files as a **disposable, Git-versioned parametric cache** sitting alongside your immutable event logs and `AGENTS.md`:
+`weightpatch` fills the quiet space in between as a **JIT compiler for agent habits**. You can think of `.wsk` files as a **disposable, Git-versioned parametric cache** for procedural memory, sitting alongside your immutable event logs and `AGENTS.md` (which handle factual memory):
 
 - **Zero-query reflexes:** Fixes fire automatically inside the weights with zero extra prompt tokens and zero tool calls.
 - **Zero lock-in:** Because `.wsk` patches are bit-exact reversible and derived from verified test fixes, upgrading to a stronger base model is effortless — simply drop old `.wsk` files and re-compile only the habits that still reproduce.
