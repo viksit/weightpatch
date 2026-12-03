@@ -213,7 +213,7 @@ class MLXPatchRuntime:
             "model_id": self.model_id,
             "max_norm_ratio": self.max_norm_ratio,
             "active_patches": [
-                {"name": p.name, "patch_id": p.fingerprint(), "rank": p.total_rank, "kb": round(p.size_bytes() / 1024.0, 2)}
+                {"name": p.name, "patch_id": p.fingerprint(), "rank": p.total_rank, "kb": round(p.size_bytes() / 1024.0, 2), "description": p.description}
                 for p in self._active.values()
             ],
             "touched_modules": list(self._slots.keys()),

@@ -93,7 +93,8 @@ def cmd_status(store_dir: Path, server_url: str | None, as_json: bool) -> int:
             return 0
         print(f"Active patches: {len(active)} live · {total_kb:.1f} KB total · 0 extra prompt tokens\n")
         for p in active:
-            print(f"  ● {p['name']:<20s} {p['kb']:5.1f} KB · rank {p['rank']} · id {p['patch_id']}")
+            desc = f" · {p['description']}" if p.get("description") else ""
+            print(f"  ● {p['name']:<20s} {p['kb']:5.1f} KB · rank {p['rank']}{desc}")
         print("\nRun `wsk revert <name>` to undo any patch bit-exactly.")
         return 0
 
