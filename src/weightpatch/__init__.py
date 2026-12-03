@@ -8,6 +8,7 @@ from weightpatch.fisher import gram_schmidt_orthogonalize, woodbury_fisher_key
 from weightpatch.format import LayerDelta, Patch, inspect_wsk, load_wsk, save_wsk
 from weightpatch.mlx_backend import MLXPatchRuntime, resolve_mlx_linear
 from weightpatch.neural_head import LowRankResidualWhiteningHead
+from weightpatch.plugin import PatchPlugin, make_admin_http_server
 from weightpatch.runtime import (
     NormBudgetExceededError,
     PatchCompatibilityError,
@@ -16,12 +17,16 @@ from weightpatch.runtime import (
     resolve_linear,
     tensor_sha256,
 )
+from weightpatch.store import PatchStore
 
 __all__ = [
     "LayerDelta",
     "Patch",
     "PatchRuntime",
     "MLXPatchRuntime",
+    "PatchStore",
+    "PatchPlugin",
+    "make_admin_http_server",
     "LowRankResidualWhiteningHead",
     "WeightPatchError",
     "PatchCompatibilityError",

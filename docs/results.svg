@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 430" width="980" height="430" font-family="-apple-system, BlinkMacSystemFont, Inter, Helvetica Neue, Arial, sans-serif">
+  <rect width="980" height="430" fill="#ffffff" rx="10"/>
+  <rect x="1" y="1" width="978" height="428" fill="none" stroke="#e2e8f0" stroke-width="1.2" rx="10"/>
+
+  <!-- Title -->
+  <text x="32" y="38" font-size="17" font-weight="700" fill="#0f172a">weightpatch (.wsk) — Verified Continual Learning Results on Qwen3.5-9B (1x A100)</text>
+  <text x="32" y="58" font-size="12" fill="#475569">Real public CodeUpdateArena (40 unseen tasks) + 200-item Coding/GSM8K/MMLU-Pro general canary + official SWE-bench Docker</text>
+
+  <!-- Panel A Header -->
+  <text x="32" y="96" font-size="13.5" font-weight="700" fill="#0f172a">A. Unseen API Transfer vs. General Canary Retention</text>
+  <!-- Legend A -->
+  <rect x="32" y="107" width="11" height="11" fill="#2563eb" rx="2"/>
+  <text x="48" y="116" font-size="10.5" fill="#334155">Unseen CodeUpdateArena (40 tasks)</text>
+  <rect x="240" y="107" width="11" height="11" fill="#bfdbfe" stroke="#2563eb" stroke-width="1" rx="2"/>
+  <text x="256" y="116" font-size="10.5" fill="#334155">Stacked General Canary (200 items, N=20–33)</text>
+
+  <!-- Panel A Grid (x=155 to x=495 => 340px = 100%) -->
+  <line x1="155" y1="132" x2="155" y2="342" stroke="#cbd5e1" stroke-width="1"/>
+  <line x1="240" y1="132" x2="240" y2="342" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="325" y1="132" x2="325" y2="342" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="410" y1="132" x2="410" y2="342" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="495" y1="132" x2="495" y2="342" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="155" y="358" font-size="10" fill="#64748b" text-anchor="middle">0%</text>
+  <text x="240" y="358" font-size="10" fill="#64748b" text-anchor="middle">25%</text>
+  <text x="325" y="358" font-size="10" fill="#64748b" text-anchor="middle">50%</text>
+  <text x="410" y="358" font-size="10" fill="#64748b" text-anchor="middle">75%</text>
+  <text x="495" y="358" font-size="10" fill="#64748b" text-anchor="middle">100%</text>
+
+  <!-- Row 1: AGENTS.md -->
+  <text x="145" y="154" font-size="11.5" font-weight="600" fill="#0f172a" text-anchor="end">AGENTS.md</text>
+  <text x="145" y="168" font-size="10" fill="#64748b" text-anchor="end">(20-doc prompt)</text>
+  <rect x="155" y="140" width="178.5" height="16" fill="#0f766e" rx="3"/>
+  <text x="340" y="152" font-size="10.5" font-weight="700" fill="#0f172a">52.5%</text>
+  <rect x="155" y="159" width="282.2" height="16" fill="#ccfbf1" stroke="#0f766e" stroke-width="1" rx="3"/>
+  <text x="443" y="171" font-size="10" fill="#0f766e">83.0% (0% drift)</text>
+
+  <!-- Row 2: weightpatch Fisher Rank-1 -->
+  <text x="145" y="206" font-size="11.5" font-weight="700" fill="#1d4ed8" text-anchor="end">weightpatch</text>
+  <text x="145" y="220" font-size="10" fill="#2563eb" text-anchor="end">(64 KB, 0 extra tok)</text>
+  <rect x="155" y="192" width="127.5" height="16" fill="#2563eb" rx="3"/>
+  <text x="289" y="204" font-size="10.5" font-weight="700" fill="#1d4ed8">37.5% (+5 pp)</text>
+  <rect x="155" y="211" width="282.2" height="16" fill="#dbeafe" stroke="#2563eb" stroke-width="1" rx="3"/>
+  <text x="443" y="223" font-size="10" font-weight="600" fill="#1d4ed8">83.0% (0.00% N=33)</text>
+
+  <!-- Row 3: Base 9B -->
+  <text x="145" y="258" font-size="11.5" font-weight="600" fill="#334155" text-anchor="end">Base 9B</text>
+  <text x="145" y="272" font-size="10" fill="#64748b" text-anchor="end">(no memory)</text>
+  <rect x="155" y="244" width="110.5" height="16" fill="#94a3b8" rx="3"/>
+  <text x="272" y="256" font-size="10.5" font-weight="700" fill="#334155">32.5%</text>
+  <rect x="155" y="263" width="282.2" height="16" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1" rx="3"/>
+  <text x="443" y="275" font-size="10" fill="#475569">83.0% (baseline)</text>
+
+  <!-- Row 4: Online LoRA -->
+  <text x="145" y="310" font-size="11.5" font-weight="600" fill="#991b1b" text-anchor="end">Online LoRA</text>
+  <text x="145" y="324" font-size="10" fill="#dc2626" text-anchor="end">(Rank-4, 18 steps)</text>
+  <rect x="155" y="296" width="85.0" height="16" fill="#dc2626" rx="3"/>
+  <text x="246" y="308" font-size="10.5" font-weight="700" fill="#991b1b">25.0% (2.5% stacked)</text>
+  <rect x="155" y="315" width="209.1" height="16" fill="#fee2e2" stroke="#dc2626" stroke-width="1" rx="3"/>
+  <text x="370" y="327" font-size="10" font-weight="700" fill="#dc2626">61.5% (-21.5 pp!)</text>
+
+  <!-- Divider -->
+  <line x1="555" y1="86" x2="555" y2="364" stroke="#e2e8f0" stroke-width="1.2"/>
+
+  <!-- Panel B Header -->
+  <text x="580" y="96" font-size="13.5" font-weight="700" fill="#0f172a">B. Live Write Speed (Log Scale, ms / rule)</text>
+  <text x="580" y="116" font-size="10.5" fill="#475569">45,000x faster than online LoRA · 15x smaller on disk</text>
+
+  <!-- Panel B Bars (x=715 to x=915 => log10(0.1) to log10(100000) = 6 decades, 33.3px/decade) -->
+  <line x1="715" y1="132" x2="715" y2="342" stroke="#cbd5e1" stroke-width="1"/>
+  <line x1="748" y1="132" x2="748" y2="342" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="782" y1="132" x2="782" y2="342" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="815" y1="132" x2="815" y2="342" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="848" y1="132" x2="848" y2="342" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="882" y1="132" x2="882" y2="342" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="715" y="358" font-size="9.5" fill="#64748b" text-anchor="middle">0.1ms</text>
+  <text x="748" y="358" font-size="9.5" fill="#64748b" text-anchor="middle">1ms</text>
+  <text x="782" y="358" font-size="9.5" fill="#64748b" text-anchor="middle">10ms</text>
+  <text x="815" y="358" font-size="9.5" fill="#64748b" text-anchor="middle">100ms</text>
+  <text x="848" y="358" font-size="9.5" fill="#64748b" text-anchor="middle">1s</text>
+  <text x="882" y="358" font-size="9.5" fill="#64748b" text-anchor="middle">10s</text>
+
+  <!-- B1: Neural Head 0.372 ms -> log10(0.372)-(-1)=0.57 => 19px -->
+  <text x="705" y="158" font-size="11" font-weight="700" fill="#1d4ed8" text-anchor="end">Neural Head</text>
+  <text x="705" y="172" font-size="9.5" fill="#64748b" text-anchor="end">(1.84M, 64 KB)</text>
+  <rect x="715" y="147" width="19" height="22" fill="#1d4ed8" rx="3"/>
+  <text x="741" y="162" font-size="10.5" font-weight="700" fill="#1d4ed8">0.37 ms</text>
+
+  <!-- B2: Doc-to-WSP 1.25 ms -> 1.10 => 36.6px -->
+  <text x="705" y="210" font-size="11" font-weight="600" fill="#334155" text-anchor="end">Doc-to-WSP</text>
+  <text x="705" y="224" font-size="9.5" fill="#64748b" text-anchor="end">(Hypernet, 512 KB)</text>
+  <rect x="715" y="199" width="37" height="22" fill="#60a5fa" rx="3"/>
+  <text x="759" y="214" font-size="10.5" font-weight="700" fill="#334155">1.25 ms</text>
+
+  <!-- B3: Woodbury Fisher 5.3 ms -> 1.72 => 57.5px -->
+  <text x="705" y="262" font-size="11" font-weight="700" fill="#1d4ed8" text-anchor="end">Woodbury Fisher</text>
+  <text x="705" y="276" font-size="9.5" fill="#64748b" text-anchor="end">(Closed-form, 64 KB)</text>
+  <rect x="715" y="251" width="58" height="22" fill="#2563eb" rx="3"/>
+  <text x="780" y="266" font-size="10.5" font-weight="700" fill="#1d4ed8">5.3 ms</text>
+
+  <!-- B4: Online LoRA 16700 ms -> 5.22 => 174px -->
+  <text x="705" y="314" font-size="11" font-weight="600" fill="#991b1b" text-anchor="end">Online LoRA</text>
+  <text x="705" y="328" font-size="9.5" fill="#dc2626" text-anchor="end">(Rank-4, 928 KB)</text>
+  <rect x="715" y="303" width="174" height="22" fill="#dc2626" rx="3"/>
+  <text x="896" y="318" font-size="10.5" font-weight="700" fill="#991b1b">16.7 s</text>
+
+  <!-- Footer callout -->
+  <rect x="32" y="378" width="916" height="34" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1" rx="6"/>
+  <text x="490" y="399" font-size="11" fill="#1e293b" text-anchor="middle"><tspan font-weight="700">Official SWE-bench Verified Docker:</tspan> Matplotlib #25122 passed 12/12 + 2,476/2,476 with one 64 KB .wsk patch (traceback in prompt: 0/12). Bit-exact SHA-256 rollback on all runs.</text>
+</svg>
