@@ -42,6 +42,7 @@ Across public `CodeUpdateArena` (`40` unseen Python API tasks), official SWE-ben
 - **Zero forgetting when stacked:** Mounting **`N = 33` live `64 KB` patches (`2.06 MiB`)** preserved **`166/200` (`0.00%` drift)** on the general canary, with SHA-256 verified bit-exact rollback.
 - **Faster and far more stable than Online LoRA:** On `CodeUpdateArena`, closed-form Fisher Rank-1 `.wsk` patches improved unseen pass rate to **`37.5%` (`+5 pp` over Base `32.5%`)** at `5.3 ms` per rule (`0.37 ms` via our `1.84M` neural whitening head). By contrast, 18-step Online Rank-4 LoRA (`16.7 s` per rule) fell to **`25.0%`** isolated, **`2.5%`** stacked, and lost **`-21.5 pp`** on the general canary (`123/200`).
 - **Real software bug rescues:** On `Qwen3.5-9B` in official SWE-bench Verified Docker, clean-prompt `.wsk` patches passed Matplotlib #25122 (`12/12` target + `2,476/2,476` regressions), rescued `sphinx-7889` and `sympy-15345` from `pass@5 = 0`, and broke an `8×` Pylint repeat loop (`8× → 1×`, `5/5` AST).
+- **Cross-format neuron-basis transfer (`v0.2`):** Using `compile_invariant_patch()` to mask to the top-512 phrasing-consistent MLP neurons across `L20/L24/L27`, 8 habits compiled strictly from plain Python snippets fired **`16/24` (`66.7%`)** inside unseen Microsoft FreeHand JSON `<tool_call>` bash heredocs (vs. `0/24` Base and `14/24` raw-key `.wsk`) with **`4.6×` less** off-target wrapper leakage, **`2×` higher selectivity (`25.9×` vs. `13.5×`)**, `0` extra prompt tokens, and bit-exact rollback.
 
 ---
 
@@ -96,6 +97,24 @@ patch = wp.compile_rank1_patch(
     description="Cap exponential retry_delay() at 30 seconds.",
 )
 
+# 1b. Or compile a format-invariant neuron-basis patch across multiple plain-Python phrasings (v0.2)
+inv_patch = wp.compile_invariant_patch(
+    model,
+    module_paths=[
+        "model.layers.20.mlp.down_proj",
+        "model.layers.24.mlp.down_proj",
+        "model.layers.27.mlp.down_proj",
+    ],
+    phrasing_input_ids=plain_python_phrasings,
+    name="http-timeout-5s",
+    target_token_id=good_id,
+    wrong_token_id=bad_id,
+    bg_vecs_by_layer=bg_vecs_by_layer,
+    top_k_neurons=512,
+    model_id="Qwen/Qwen3.5-9B",
+    description="Always pass timeout=5 to urllib.request.urlopen() across any harness format.",
+)
+
 # 2. Save to .weightpatch/ (Git-friendly .wsk binary + ledger.jsonl)
 store = wp.PatchStore(".weightpatch")
 store.commit(patch)
@@ -133,6 +152,18 @@ Run `wsk revert <name>` to undo any patch bit-exactly.
 ```
 
 To expose live patches to coding agents (`pi`, `Aider`, `Cline`, `OpenHands`, or `Codex` talking to a local open-weights model), attach `wp.make_admin_http_server(plugin, port=8088)`. It serves `GET /v1/patches`, `POST /v1/patches/apply`, `DELETE /v1/patches/<name>`, an `X-WeightPatch-Active` response header, and standard MCP tool schemas (`PatchPlugin.mcp_tool_schemas()`). A ready-to-use `pi` extension is included in [examples/pi_extension/weightpatch.ts](examples/pi_extension/weightpatch.ts).
+
+### Zero-Fork Microsoft FreeHand Integration (`v0.2`)
+
+You can plug `.wsk` habits directly into [Microsoft FreeHand](https://github.com/microsoft/FreeHand)'s unmodified 7-line prompt via its built-in lifecycle hooks (`on_session_start` auto-mounts `.weightpatch/*.wsk`, `post_bash` breaks repeat loops live):
+
+```bash
+# 1. Print the ~/.freehand/config.json hooks block
+wsk freehand-config --server http://127.0.0.1:8088
+
+# 2. Run the OpenAI-compatible Qwen server with live weightpatch hooks
+python examples/freehand_bridge/serve_qwen_freehand.py --model Qwen/Qwen3.5-9B --port 8088
+```
 
 ---
 

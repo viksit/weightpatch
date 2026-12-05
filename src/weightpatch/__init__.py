@@ -60,4 +60,4 @@ __all__ = [
     "resolve_mlx_linear",
     "tensor_sha256",
 ]
-__version__ = "0.1.0"
+__version__ = "0.2.0"
