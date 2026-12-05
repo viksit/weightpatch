@@ -2,9 +2,14 @@
 from weightpatch.compiler import (
     capture_activation_and_sensitivity,
     capture_input_activation,
+    compile_invariant_patch,
     compile_rank1_patch,
 )
-from weightpatch.fisher import gram_schmidt_orthogonalize, woodbury_fisher_key
+from weightpatch.fisher import (
+    gram_schmidt_orthogonalize,
+    invariant_neuron_subspace,
+    woodbury_fisher_key,
+)
 from weightpatch.format import LayerDelta, Patch, inspect_wsk, load_wsk, save_wsk
 from weightpatch.mlx_backend import MLXPatchRuntime, resolve_mlx_linear
 from weightpatch.neural_head import LowRankResidualWhiteningHead
@@ -32,10 +37,12 @@ __all__ = [
     "PatchCompatibilityError",
     "NormBudgetExceededError",
     "compile_rank1_patch",
+    "compile_invariant_patch",
     "capture_input_activation",
     "capture_activation_and_sensitivity",
     "woodbury_fisher_key",
     "gram_schmidt_orthogonalize",
+    "invariant_neuron_subspace",
     "save_wsk",
     "load_wsk",
     "inspect_wsk",
