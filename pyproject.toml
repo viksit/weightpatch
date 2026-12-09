@@ -13,6 +13,12 @@ dependencies = [
     "torch>=2.1",
 ]
 
+[project.optional-dependencies]
+demo = [
+    "transformers>=4.40",
+    "numpy",
+]
+
 [project.scripts]
 wsk = "weightpatch.cli:main"
 
