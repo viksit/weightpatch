@@ -53,7 +53,7 @@ You can try `weightpatch` on any Mac (Apple Silicon MPS), CUDA GPU, or CPU in un
 ```bash
 git clone https://github.com/viksit/weightpatch
 cd weightpatch
-pip install -e .
+pip install -e ".[demo]"
 python examples/live_hotpatch_demo.py
 ```
 
